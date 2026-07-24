@@ -42,11 +42,6 @@
     max-height: 100px;
 }
 
-/* Pinned indicator */
-.pinned-btn {
-    color: @warning_color;
-}
-
 /* Status bar */
 .caption {
     font-size: 11px;

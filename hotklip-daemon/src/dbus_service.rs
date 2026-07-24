@@ -2,8 +2,8 @@ use anyhow::Result;
 use hotklip_common::paths;
 use hotklip_common::types::DaemonStatus;
 use log::{error, info};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tokio::sync::Mutex;
 use zbus::{interface, Connection};
 
@@ -59,7 +59,7 @@ impl DaemonService {
         store.delete_entry(&id).unwrap_or(false)
     }
 
-    /// Clear all non-pinned history.
+    /// Clear all non-starred history.
     async fn clear_history(&self) -> u64 {
         let mut store = self.storage.lock().await;
         store.clear_history().unwrap_or(0)
@@ -103,7 +103,10 @@ impl DaemonService {
     /// Pause or resume clipboard monitoring.
     async fn set_paused(&self, paused: bool) {
         self.paused.store(paused, Ordering::Relaxed);
-        info!("Clipboard monitoring {}", if paused { "paused" } else { "resumed" });
+        info!(
+            "Clipboard monitoring {}",
+            if paused { "paused" } else { "resumed" }
+        );
     }
 
     /// Get daemon status as JSON.
@@ -121,24 +124,20 @@ impl DaemonService {
 }
 
 /// Start the D-Bus service and run forever.
-pub async fn run_dbus_service(
-    storage: Arc<Mutex<Storage>>,
-    paused: Arc<AtomicBool>,
-) -> Result<()> {
-    let service = DaemonService {
-        storage,
-        paused,
-    };
+pub async fn run_dbus_service(storage: Arc<Mutex<Storage>>, paused: Arc<AtomicBool>) -> Result<()> {
+    let service = DaemonService { storage, paused };
 
     let conn = Connection::session().await?;
 
-    conn.object_server()
-        .at(paths::DBUS_PATH, service)
-        .await?;
+    conn.object_server().at(paths::DBUS_PATH, service).await?;
 
     conn.request_name(paths::DBUS_NAME).await?;
 
-    info!("D-Bus service registered at {} on {}", paths::DBUS_PATH, paths::DBUS_NAME);
+    info!(
+        "D-Bus service registered at {} on {}",
+        paths::DBUS_PATH,
+        paths::DBUS_NAME
+    );
 
     // Keep running forever
     loop {

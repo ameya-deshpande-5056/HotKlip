@@ -1,4 +1,3 @@
-pub mod types;
-pub mod paths;
 pub mod logging;
-
+pub mod paths;
+pub mod types;

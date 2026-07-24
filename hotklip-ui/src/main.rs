@@ -1,9 +1,10 @@
-use log::info;
-use gtk4 as gtk;
 use gtk::prelude::*;
+use gtk4 as gtk;
 use libadwaita as adw;
+use log::info;
 use std::env;
 
+mod icons;
 mod window;
 
 fn print_help() {
@@ -16,7 +17,9 @@ fn print_help() {
     println!("    --show            Show/toggle the clipboard history popup (Single-instance)");
     println!("    --diagnose        Run system & daemon diagnostics report");
     println!("    --reset-config    Reset local HotKlip configuration (Does NOT touch system/dconf settings)");
-    println!("    --purge-data      Remove all local user history and data (~/.local/share/hotklip)");
+    println!(
+        "    --purge-data      Remove all local user history and data (~/.local/share/hotklip)"
+    );
     println!("    --verbose, -v     Enable debug logging");
     println!("    --help, -h        Print this help message");
 }
@@ -26,13 +29,29 @@ fn run_diagnose() {
     println!("  HotKlip Diagnostic Report");
     println!("════════════════════════════════════════════════════════════");
     println!("Version:             0.1.0");
-    println!("Desktop Session:     {}", hotklip_common::paths::session_type());
-    println!("Desktop Environment: {}", env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "Unknown".into()));
-    println!("Data Directory:      {:?}", hotklip_common::paths::data_dir());
-    println!("Config Directory:    {:?}", hotklip_common::paths::config_dir());
-    println!("Logs Directory:      {:?}", hotklip_common::paths::logs_dir());
-    println!("Database Path:       {:?} (exists: {})", 
-        hotklip_common::paths::db_path(), 
+    println!(
+        "Desktop Session:     {}",
+        hotklip_common::paths::session_type()
+    );
+    println!(
+        "Desktop Environment: {}",
+        env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "Unknown".into())
+    );
+    println!(
+        "Data Directory:      {:?}",
+        hotklip_common::paths::data_dir()
+    );
+    println!(
+        "Config Directory:    {:?}",
+        hotklip_common::paths::config_dir()
+    );
+    println!(
+        "Logs Directory:      {:?}",
+        hotklip_common::paths::logs_dir()
+    );
+    println!(
+        "Database Path:       {:?} (exists: {})",
+        hotklip_common::paths::db_path(),
         hotklip_common::paths::db_path().exists()
     );
 
@@ -56,7 +75,6 @@ fn run_diagnose() {
                 }
                 Err(e) => println!("UNREGISTERED / INACTIVE ({})", e),
             }
-
         }
         Err(e) => println!("D-Bus SESSION ERROR ({})", e),
     }

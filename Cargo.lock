@@ -1251,6 +1251,7 @@ dependencies = [
  "chrono",
  "dirs",
  "env_logger",
+ "gdk-pixbuf",
  "gtk4",
  "hotklip-common",
  "libadwaita",

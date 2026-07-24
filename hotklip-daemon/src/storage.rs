@@ -57,10 +57,17 @@ impl Storage {
               byte_size, is_pinned, is_temporary, created_at, last_used_at, source_app)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
-                entry.id, entry.content_type.as_str(), entry.mime_type,
-                entry.text_content, entry.blob_path, entry.preview_path,
-                entry.byte_size as i64, entry.is_pinned as i32,
-                entry.is_temporary as i32, entry.created_at, entry.last_used_at,
+                entry.id,
+                entry.content_type.as_str(),
+                entry.mime_type,
+                entry.text_content,
+                entry.blob_path,
+                entry.preview_path,
+                entry.byte_size as i64,
+                entry.is_pinned as i32,
+                entry.is_temporary as i32,
+                entry.created_at,
+                entry.last_used_at,
                 entry.source_app,
             ],
         )?;
@@ -72,14 +79,20 @@ impl Storage {
         let mut stmt = self.conn.prepare(
             "SELECT id FROM clipboard_entries WHERE content_type IN ('text', 'html') AND text_content = ?1 LIMIT 1",
         )?;
-        Ok(stmt.query_row(params![text], |row| row.get::<_, String>(0)).ok())
+        Ok(stmt
+            .query_row(params![text], |row| row.get::<_, String>(0))
+            .ok())
     }
 
     pub fn find_duplicate_blob(&self, mime_type: &str, byte_size: u64) -> Result<Option<String>> {
         let mut stmt = self.conn.prepare(
             "SELECT id FROM clipboard_entries WHERE mime_type = ?1 AND byte_size = ?2 ORDER BY created_at DESC LIMIT 1",
         )?;
-        Ok(stmt.query_row(params![mime_type, byte_size as i64], |row| row.get::<_, String>(0)).ok())
+        Ok(stmt
+            .query_row(params![mime_type, byte_size as i64], |row| {
+                row.get::<_, String>(0)
+            })
+            .ok())
     }
 
     pub fn touch_entry(&mut self, id: &str) -> Result<()> {
@@ -116,8 +129,10 @@ impl Storage {
             Self::SELECT_COLS
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let entries = stmt.query_map(params![limit, offset], Self::row_to_entry)?
-            .filter_map(|r| r.ok()).collect();
+        let entries = stmt
+            .query_map(params![limit, offset], Self::row_to_entry)?
+            .filter_map(|r| r.ok())
+            .collect();
         Ok(entries)
     }
 
@@ -128,13 +143,18 @@ impl Storage {
             Self::SELECT_COLS
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let entries = stmt.query_map(params![pattern], Self::row_to_entry)?
-            .filter_map(|r| r.ok()).collect();
+        let entries = stmt
+            .query_map(params![pattern], Self::row_to_entry)?
+            .filter_map(|r| r.ok())
+            .collect();
         Ok(entries)
     }
 
     pub fn get_entry(&self, id: &str) -> Result<Option<ClipboardEntry>> {
-        let sql = format!("SELECT {} FROM clipboard_entries WHERE id = ?1", Self::SELECT_COLS);
+        let sql = format!(
+            "SELECT {} FROM clipboard_entries WHERE id = ?1",
+            Self::SELECT_COLS
+        );
         let mut stmt = self.conn.prepare(&sql)?;
         Ok(stmt.query_row(params![id], Self::row_to_entry).ok())
     }
@@ -152,7 +172,9 @@ impl Storage {
         if let Some(entry) = self.get_entry(id)? {
             Self::cleanup_files(&entry);
         }
-        let affected = self.conn.execute("DELETE FROM clipboard_entries WHERE id = ?1", params![id])?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM clipboard_entries WHERE id = ?1", params![id])?;
         Ok(affected > 0)
     }
 
@@ -160,7 +182,9 @@ impl Storage {
         for entry in self.get_entries_where("is_pinned = 0")? {
             Self::cleanup_files(&entry);
         }
-        let affected = self.conn.execute("DELETE FROM clipboard_entries WHERE is_pinned = 0", [])?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM clipboard_entries WHERE is_pinned = 0", [])?;
         Ok(affected as u64)
     }
 
@@ -168,12 +192,18 @@ impl Storage {
         for entry in self.get_entries_where("is_temporary = 1")? {
             Self::cleanup_files(&entry);
         }
-        let affected = self.conn.execute("DELETE FROM clipboard_entries WHERE is_temporary = 1", [])?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM clipboard_entries WHERE is_temporary = 1", [])?;
         Ok(affected as u64)
     }
 
     pub fn entry_count(&self) -> Result<u64> {
-        let count: i64 = self.conn.query_row("SELECT COUNT(*) FROM clipboard_entries", [], |row| row.get(0))?;
+        let count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM clipboard_entries", [], |row| {
+                    row.get(0)
+                })?;
         Ok(count as u64)
     }
 
@@ -198,9 +228,16 @@ impl Storage {
     }
 
     fn get_entries_where(&self, condition: &str) -> Result<Vec<ClipboardEntry>> {
-        let sql = format!("SELECT {} FROM clipboard_entries WHERE {}", Self::SELECT_COLS, condition);
+        let sql = format!(
+            "SELECT {} FROM clipboard_entries WHERE {}",
+            Self::SELECT_COLS,
+            condition
+        );
         let mut stmt = self.conn.prepare(&sql)?;
-        let entries = stmt.query_map([], Self::row_to_entry)?.filter_map(|r| r.ok()).collect();
+        let entries = stmt
+            .query_map([], Self::row_to_entry)?
+            .filter_map(|r| r.ok())
+            .collect();
         Ok(entries)
     }
 
@@ -213,7 +250,13 @@ impl Storage {
         }
     }
 
-    pub fn store_blob(&self, id: &str, content_type: &ContentType, data: &[u8], extension: &str) -> Result<PathBuf> {
+    pub fn store_blob(
+        &self,
+        id: &str,
+        content_type: &ContentType,
+        data: &[u8],
+        extension: &str,
+    ) -> Result<PathBuf> {
         let cache_subdir = match content_type {
             ContentType::Image => paths::image_cache_dir(),
             ContentType::Video => paths::video_cache_dir(),
@@ -267,7 +310,8 @@ mod tests {
                 last_used_at TEXT NOT NULL,
                 source_app TEXT
             );",
-        ).unwrap();
+        )
+        .unwrap();
         Storage { conn }
     }
 

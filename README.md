@@ -2,7 +2,7 @@
 
 <img src="data/icons/hotklip.svg" alt="HotKlip" width="96"/>
 
-# HotKlip 🔥📋
+# HotKlip
 
 **A native Linux clipboard history manager — Win+V for Linux.**
 
@@ -13,7 +13,6 @@ HotKlip replicates the Windows Clipboard History experience as a seamless, nativ
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-%23000000.svg?style=flat&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![GTK4](https://img.shields.io/badge/GTK4-%2357a764.svg?style=flat&logo=gtk&logoColor=white)](https://gtk.org/)
-[![D-Bus](https://img.shields.io/badge/D--Bus-%2368a723.svg?style=flat)]()
 [![Debian Package](https://img.shields.io/badge/Debian-%23A80030.svg?style=flat&logo=debian&logoColor=white)](https://www.debian.org/)
 
 </div>
@@ -22,12 +21,11 @@ HotKlip replicates the Windows Clipboard History experience as a seamless, nativ
 
 - 🔄 **Background clipboard daemon** — monitors clipboard changes automatically
 - 🔍 **Searchable history** — find any past clipboard entry instantly
-- 📌 **Pin important items** — pinned entries persist across reboots
+- ⭐ **Star important items** — starred entries persist across reboots
 - 🖼️ **Image support** — captures and previews common copied images
 - 📄 **Text and URI support** — stores plain text, HTML-like text, and file URIs
-- ⌨️ **Super+V shortcut** — opens instantly, just like Windows
 - 🎨 **Native GTK4/Adwaita UI** — matches your desktop theme
-- 🗑️ **Auto-cleanup** — non-pinned entries cleared on reboot
+- 🗑️ **Auto-cleanup** — non-starred entries cleared on reboot
 - 🔒 **Private** — fully local, no network, no telemetry
 
 ## Quick Start

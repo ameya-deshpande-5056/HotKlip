@@ -21,14 +21,16 @@ echo "  Installation Script"
 echo "══════════════════════════════════════════════"
 echo
 
-# Check if binaries exist
-if [ ! -f "${PROJECT_DIR}/target/release/hotklip-daemon" ] || [ ! -f "${PROJECT_DIR}/target/release/hotklip" ]; then
-    echo "Building HotKlip release binaries..."
-    cd "${PROJECT_DIR}"
-    cargo build --release
-    echo "Build complete."
-    echo
-fi
+echo "[0/5] Stopping running HotKlip processes..."
+pkill -x hotklip-daemon 2>/dev/null || true
+pkill -x hotklip 2>/dev/null || true
+pkill -x hotklip-ui 2>/dev/null || true
+
+echo "Building HotKlip release binaries..."
+cd "${PROJECT_DIR}"
+cargo build --release
+echo "Build complete."
+echo
 
 echo "[1/5] Creating installation directory..."
 sudo mkdir -p "${INSTALL_DIR}"

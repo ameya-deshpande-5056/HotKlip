@@ -1,9 +1,9 @@
 use crate::paths;
+use chrono::Utc;
+use std::backtrace::Backtrace;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::panic;
-use std::backtrace::Backtrace;
-use chrono::Utc;
 
 /// Set up structured panic handling logging to crash.log
 pub fn setup_panic_hook(app_name: &'static str) {
@@ -68,9 +68,8 @@ pub fn init_logging(app_name: &str, verbose: bool) {
         .open(&log_file_path)
         .ok();
 
-    let mut builder = env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or(log_level),
-    );
+    let mut builder =
+        env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(log_level));
 
     builder.format_timestamp_secs();
 

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.2] - 2026-07-25
+
+### Added
+
+- Embedded SVG icons with consistent sizing and light/dark theme-aware colors
+
+### Fixed
+
+- Replaced user-facing pin/unpin labels with star/unstar terminology
+- Prevented periodic history refreshes from flickering selection or interrupting row actions
+- Prevented duplicate star and delete actions while a request is in progress
+- Ensured the install script always rebuilds the current release binaries
+- Applied workspace formatting so GitHub Actions formatting checks pass
+
 ## [0.0.1] - 2026-07-24
 
 ### Added
@@ -18,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text, HTML, image, file URI, audio, and video clipboard support
 - Image preview/thumbnail generation
 - Searchable clipboard history
-- Pin/unpin entries (pinned entries survive reboot)
+- Star/unstar entries (starred entries survive reboot)
 - Delete and clear history actions
 - D-Bus IPC service (`com.hotklip.Daemon`)
 - Autostart via desktop entry

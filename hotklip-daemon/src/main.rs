@@ -2,8 +2,8 @@ use anyhow::Result;
 use config::Config;
 use log::{error, info, warn};
 use std::env;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use tokio::sync::Mutex;
 
 mod clipboard;
@@ -21,7 +21,9 @@ fn print_help() {
     println!();
     println!("OPTIONS:");
     println!("    --safe-mode       Run in diagnostic safe mode (D-Bus & logging active; no clipboard monitoring or DB writes)");
-    println!("    --no-clipboard    Disable clipboard monitoring tasks (D-Bus service remains active)");
+    println!(
+        "    --no-clipboard    Disable clipboard monitoring tasks (D-Bus service remains active)"
+    );
     println!("    --verbose, -v     Enable debug log level");
     println!("    --help, -h        Print this help message");
 }
@@ -79,17 +81,23 @@ async fn main() -> Result<()> {
         Arc::new(Mutex::new(Storage::new_in_memory()?))
     } else {
         let storage = Storage::new()?;
-        info!("Database initialized at {:?}", hotklip_common::paths::db_path());
+        info!(
+            "Database initialized at {:?}",
+            hotklip_common::paths::db_path()
+        );
         Arc::new(Mutex::new(storage))
     };
 
-    // Clean up non-pinned temporary entries from previous sessions (unless in safe mode)
+    // Clean up non-starred temporary entries from previous sessions (unless in safe mode)
     if !config.safe_mode {
         let mut store = storage.lock().await;
         match store.cleanup_temporary() {
             Ok(cleaned) => {
                 if cleaned > 0 {
-                    info!("Cleaned up {} temporary entries from previous session", cleaned);
+                    info!(
+                        "Cleaned up {} temporary entries from previous session",
+                        cleaned
+                    );
                 }
             }
             Err(e) => {

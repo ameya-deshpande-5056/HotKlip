@@ -22,3 +22,4 @@ gtk4 = { workspace = true }
 libadwaita = { workspace = true }
 zbus = { workspace = true }
 tokio = { version = "1", features = ["rt", "sync", "macros"] }
+gdk-pixbuf = { version = "0.20", features = ["v2_42"] }

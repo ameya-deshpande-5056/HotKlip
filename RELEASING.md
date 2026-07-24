@@ -60,7 +60,7 @@ Check the GitHub Releases page:
 ## Post-Release
 
 - Announce in discussions if applicable
-- Update any pinned issues with new version
+- Update any starred issues with the new version
 - Close milestone if using GitHub Milestones
 
 ## Rollback

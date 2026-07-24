@@ -72,13 +72,11 @@ pub fn ensure_dirs() -> std::io::Result<()> {
 
 /// Detect if we are running under Wayland or X11.
 pub fn session_type() -> String {
-    std::env::var("XDG_SESSION_TYPE")
-        .unwrap_or_else(|_| {
-            if std::env::var("WAYLAND_DISPLAY").is_ok() {
-                "wayland".to_string()
-            } else {
-                "x11".to_string()
-            }
-        })
+    std::env::var("XDG_SESSION_TYPE").unwrap_or_else(|_| {
+        if std::env::var("WAYLAND_DISPLAY").is_ok() {
+            "wayland".to_string()
+        } else {
+            "x11".to_string()
+        }
+    })
 }
-

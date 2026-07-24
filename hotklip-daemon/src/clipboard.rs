@@ -1,8 +1,8 @@
 use anyhow::Result;
 use hotklip_common::types::{ClipboardEntry, ContentType};
 use log::{debug, error, info, warn};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -82,9 +82,23 @@ pub async fn monitor_clipboard(
     info!("Starting clipboard monitor (session: {})", session);
 
     if session == "wayland" {
-        monitor_wayland(storage, paused, max_entries, max_blob_size_mb, poll_interval_ms).await
+        monitor_wayland(
+            storage,
+            paused,
+            max_entries,
+            max_blob_size_mb,
+            poll_interval_ms,
+        )
+        .await
     } else {
-        monitor_x11(storage, paused, max_entries, max_blob_size_mb, poll_interval_ms).await
+        monitor_x11(
+            storage,
+            paused,
+            max_entries,
+            max_blob_size_mb,
+            poll_interval_ms,
+        )
+        .await
     }
 }
 
@@ -107,16 +121,34 @@ async fn monitor_x11(
     let paused_clone = Arc::clone(&paused);
     let res = tokio::task::spawn_blocking(move || {
         run_x11_event_loop(storage_clone, paused_clone, max_entries, max_blob_size_mb)
-    }).await;
+    })
+    .await;
 
     match res {
         Ok(Err(e)) => {
-            warn!("X11 XFixes event loop ended: {}, falling back to polling", e);
-            monitor_poll(storage, paused, max_entries, max_blob_size_mb, poll_interval_ms).await
+            warn!(
+                "X11 XFixes event loop ended: {}, falling back to polling",
+                e
+            );
+            monitor_poll(
+                storage,
+                paused,
+                max_entries,
+                max_blob_size_mb,
+                poll_interval_ms,
+            )
+            .await
         }
         Err(e) => {
             warn!("X11 event thread panicked: {}, falling back to polling", e);
-            monitor_poll(storage, paused, max_entries, max_blob_size_mb, poll_interval_ms).await
+            monitor_poll(
+                storage,
+                paused,
+                max_entries,
+                max_blob_size_mb,
+                poll_interval_ms,
+            )
+            .await
         }
         Ok(Ok(())) => Ok(()),
     }
@@ -130,8 +162,8 @@ fn run_x11_event_loop(
     max_blob_size_mb: u32,
 ) -> Result<()> {
     use x11rb::connection::Connection;
-    use x11rb::protocol::xproto::*;
     use x11rb::protocol::xfixes::{self, ConnectionExt as XFixesConnExt};
+    use x11rb::protocol::xproto::*;
     use x11rb::protocol::Event;
 
     let (conn, screen_num) = x11rb::connect(None)?;
@@ -139,7 +171,10 @@ fn run_x11_event_loop(
 
     // Check XFixes extension
     let xfixes_ver = conn.xfixes_query_version(5, 0)?.reply()?;
-    info!("XFixes version: {}.{}", xfixes_ver.major_version, xfixes_ver.minor_version);
+    info!(
+        "XFixes version: {}.{}",
+        xfixes_ver.major_version, xfixes_ver.minor_version
+    );
 
     // Get the CLIPBOARD atom
     let clipboard_atom = conn.intern_atom(false, b"CLIPBOARD")?.reply()?.atom;
@@ -147,8 +182,16 @@ fn run_x11_event_loop(
     // Create a window to receive events
     let win = conn.generate_id()?;
     conn.create_window(
-        0, win, screen.root, 0, 0, 1, 1, 0,
-        WindowClass::INPUT_ONLY, 0,
+        0,
+        win,
+        screen.root,
+        0,
+        0,
+        1,
+        1,
+        0,
+        WindowClass::INPUT_ONLY,
+        0,
         &CreateWindowAux::new(),
     )?;
 
@@ -169,15 +212,33 @@ fn run_x11_event_loop(
         .enable_all()
         .build()?;
 
+    // Debounce: XFixes fires two SET_SELECTION_OWNER events per clipboard change.
+    // Ignore events that arrive within 200ms of the last processed one.
+    let mut last_process_time: std::time::Instant = std::time::Instant::now();
+    let debounce_duration = std::time::Duration::from_millis(200);
+
     loop {
         let event = conn.wait_for_event()?;
         match event {
             Event::XfixesSelectionNotify(_) => {
+                let now = std::time::Instant::now();
+                if now.duration_since(last_process_time) < debounce_duration {
+                    debug!("XFixes: debounced duplicate event, skipping");
+                    continue;
+                }
+                last_process_time = now;
                 debug!("XFixes: clipboard content changed");
                 // Small delay to let the clipboard content settle
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 rt.block_on(async {
-                    process_clipboard_change(&storage, "x11", &paused, max_entries, max_blob_size_mb).await;
+                    process_clipboard_change(
+                        &storage,
+                        "x11",
+                        &paused,
+                        max_entries,
+                        max_blob_size_mb,
+                    )
+                    .await;
                 });
             }
             _ => {}
@@ -348,7 +409,10 @@ async fn store_text_entry(
 
     // Deduplicate: if same text exists, just bump it to top
     if let Ok(Some(existing_id)) = store.find_duplicate_text(&text) {
-        info!("Duplicate text copied, moving entry to top ({})", existing_id);
+        info!(
+            "Duplicate text copied, moving entry to top ({})",
+            existing_id
+        );
         let _ = store.touch_entry(&existing_id);
         return;
     }
@@ -359,7 +423,9 @@ async fn store_text_entry(
     // Detect content type
     let (content_type, mime_type) = if text.starts_with("file://")
         || (text.contains('\n')
-            && text.lines().all(|l| l.trim().is_empty() || l.trim().starts_with("file://")))
+            && text
+                .lines()
+                .all(|l| l.trim().is_empty() || l.trim().starts_with("file://")))
     {
         (ContentType::File, "text/uri-list".to_string())
     } else if let Ok(html) = get_clipboard_html(session).await {
@@ -391,7 +457,11 @@ async fn store_text_entry(
         error!("Failed to store text entry: {}", e);
     } else {
         let _ = store.enforce_max_entries(max_entries);
-        info!("Captured new clipboard entry: [{}] ({} bytes)", mime_type, text.len());
+        info!(
+            "Captured new clipboard entry: [{}] ({} bytes)",
+            mime_type,
+            text.len()
+        );
     }
 }
 
@@ -406,7 +476,10 @@ async fn store_image_entry(
         return;
     }
     if data.len() > (max_blob_size_mb as usize).saturating_mul(1024 * 1024) {
-        warn!("Skipping clipboard blob larger than {} MiB", max_blob_size_mb);
+        warn!(
+            "Skipping clipboard blob larger than {} MiB",
+            max_blob_size_mb
+        );
         return;
     }
     let mut store = storage.lock().await;
@@ -414,7 +487,10 @@ async fn store_image_entry(
     let byte_size = data.len() as u64;
 
     if let Ok(Some(existing_id)) = store.find_duplicate_blob(&mime_type, byte_size) {
-        info!("Duplicate image copied, moving entry to top ({})", existing_id);
+        info!(
+            "Duplicate image copied, moving entry to top ({})",
+            existing_id
+        );
         let _ = store.touch_entry(&existing_id);
         return;
     }
@@ -454,7 +530,10 @@ async fn store_image_entry(
         error!("Failed to store image entry: {}", e);
     } else {
         let _ = store.enforce_max_entries(max_entries);
-        info!("Captured new image entry: [{}] ({} bytes)", mime_type, byte_size);
+        info!(
+            "Captured new image entry: [{}] ({} bytes)",
+            mime_type, byte_size
+        );
     }
 }
 
@@ -466,13 +545,17 @@ async fn get_clipboard_text(session: &str) -> Result<String> {
     let output = if session == "wayland" {
         tokio::process::Command::new("wl-paste")
             .arg("--no-newline")
-            .arg("-t").arg("text")
-            .output().await?
+            .arg("-t")
+            .arg("text")
+            .output()
+            .await?
     } else {
         tokio::process::Command::new("xclip")
-            .arg("-selection").arg("clipboard")
+            .arg("-selection")
+            .arg("clipboard")
             .arg("-o")
-            .output().await?
+            .output()
+            .await?
     };
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
@@ -485,13 +568,19 @@ async fn get_clipboard_html(session: &str) -> Result<String> {
     let output = if session == "wayland" {
         tokio::process::Command::new("wl-paste")
             .arg("--no-newline")
-            .arg("-t").arg("text/html")
-            .output().await?
+            .arg("-t")
+            .arg("text/html")
+            .output()
+            .await?
     } else {
         tokio::process::Command::new("xclip")
-            .arg("-selection").arg("clipboard")
-            .arg("-o").arg("-t").arg("text/html")
-            .output().await?
+            .arg("-selection")
+            .arg("clipboard")
+            .arg("-o")
+            .arg("-t")
+            .arg("text/html")
+            .output()
+            .await?
     };
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
@@ -504,13 +593,19 @@ async fn get_clipboard_image(session: &str) -> Result<Vec<u8>> {
     let output = if session == "wayland" {
         tokio::process::Command::new("wl-paste")
             .arg("--no-newline")
-            .arg("-t").arg("image/png")
-            .output().await?
+            .arg("-t")
+            .arg("image/png")
+            .output()
+            .await?
     } else {
         tokio::process::Command::new("xclip")
-            .arg("-selection").arg("clipboard")
-            .arg("-o").arg("-t").arg("image/png")
-            .output().await?
+            .arg("-selection")
+            .arg("clipboard")
+            .arg("-o")
+            .arg("-t")
+            .arg("image/png")
+            .output()
+            .await?
     };
     if output.status.success() && !output.stdout.is_empty() {
         Ok(output.stdout)

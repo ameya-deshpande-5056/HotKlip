@@ -21,7 +21,10 @@ impl ContentType {
             ContentType::File
         } else if mime_lower.starts_with("text/html") {
             ContentType::Html
-        } else if mime_lower.starts_with("text/") || mime_lower == "utf8_string" || mime_lower == "string" {
+        } else if mime_lower.starts_with("text/")
+            || mime_lower == "utf8_string"
+            || mime_lower == "string"
+        {
             ContentType::Text
         } else if mime_lower.starts_with("image/") {
             ContentType::Image
@@ -135,7 +138,10 @@ mod tests {
         assert_eq!(ContentType::from_mime("text/uri-list"), ContentType::File);
         assert_eq!(ContentType::from_mime("audio/mp3"), ContentType::Audio);
         assert_eq!(ContentType::from_mime("video/mp4"), ContentType::Video);
-        assert_eq!(ContentType::from_mime("application/octet-stream"), ContentType::Other);
+        assert_eq!(
+            ContentType::from_mime("application/octet-stream"),
+            ContentType::Other
+        );
     }
 
     #[test]

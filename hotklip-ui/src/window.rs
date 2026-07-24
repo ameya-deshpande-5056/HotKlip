@@ -1,13 +1,16 @@
-use gtk4 as gtk;
-use gtk::prelude::*;
-use gtk::glib;
-use gtk::gdk;
-use libadwaita as adw;
+use crate::icons;
 use adw::prelude::*;
-use log::error;
+use gtk::gdk;
+use gtk::glib;
+use gtk4 as gtk;
 use hotklip_common::types::ClipboardEntry;
+use libadwaita as adw;
+use log::error;
 use std::cell::Cell;
 use std::rc::Rc;
+
+const TOOLBAR_ICON_SIZE: i32 = 16;
+const ROW_ICON_SIZE: i32 = 18;
 
 /// Create the main popup window with the clipboard history UI.
 pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
@@ -50,17 +53,17 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     // Clear all button
     let clear_btn = gtk::Button::builder()
-        .icon_name("edit-clear-all-symbolic")
-        .tooltip_text("Clear non-pinned history")
+        .tooltip_text("Clear non-starred history")
         .css_classes(vec!["flat"])
         .build();
+    clear_btn.set_child(Some(&icons::load_icon("clear", TOOLBAR_ICON_SIZE)));
 
     // Pause button
     let pause_btn = gtk::Button::builder()
-        .icon_name("media-playback-pause-symbolic")
         .tooltip_text("Pause clipboard monitoring")
         .css_classes(vec!["flat"])
         .build();
+    pause_btn.set_child(Some(&icons::load_icon("pause", TOOLBAR_ICON_SIZE)));
 
     header.pack_start(&pause_btn);
     header.pack_end(&clear_btn);
@@ -72,11 +75,10 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
         let next_paused = !paused_button.get();
         if dbus_set_paused(next_paused) {
             paused_button.set(next_paused);
-            button.set_icon_name(if next_paused {
-                "media-playback-start-symbolic"
-            } else {
-                "media-playback-pause-symbolic"
-            });
+            button.set_child(Some(&icons::load_icon(
+                if next_paused { "play" } else { "pause" },
+                TOOLBAR_ICON_SIZE,
+            )));
             button.set_tooltip_text(Some(if next_paused {
                 "Resume clipboard monitoring"
             } else {
@@ -147,26 +149,34 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
     let search_timer = search_entry.clone();
     let win_timer = win.clone();
 
-    glib::timeout_add_local(
-        std::time::Duration::from_millis(1000),
-        move || {
-            if win_timer.is_visible() {
-                let query = search_timer.text().to_string();
-                let q = if query.trim().is_empty() { None } else { Some(query) };
-                load_clipboard_history(&list_box_timer, &status_timer, q.as_deref());
-            }
-            glib::ControlFlow::Continue
-        },
-    );
+    glib::timeout_add_local(std::time::Duration::from_millis(1000), move || {
+        if win_timer.is_visible() {
+            let query = search_timer.text().to_string();
+            let q = if query.trim().is_empty() {
+                None
+            } else {
+                Some(query)
+            };
+            load_clipboard_history(&list_box_timer, &status_timer, q.as_deref());
+        }
+        glib::ControlFlow::Continue
+    });
 
     // Load data on map (when window becomes visible)
     win.connect_map(glib::clone!(
-        #[weak] list_box_ref,
-        #[weak] status_ref,
-        #[weak] search_ref,
+        #[weak]
+        list_box_ref,
+        #[weak]
+        status_ref,
+        #[weak]
+        search_ref,
         move |_| {
             let query = search_ref.text().to_string();
-            let q = if query.trim().is_empty() { None } else { Some(query) };
+            let q = if query.trim().is_empty() {
+                None
+            } else {
+                Some(query)
+            };
             load_clipboard_history(&list_box_ref, &status_ref, q.as_deref());
         }
     ));
@@ -175,11 +185,17 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
     let list_box_search = list_box.clone();
     let status_search = status_label.clone();
     search_entry.connect_search_changed(glib::clone!(
-        #[weak] list_box_search,
-        #[weak] status_search,
+        #[weak]
+        list_box_search,
+        #[weak]
+        status_search,
         move |entry| {
             let query = entry.text().to_string();
-            let q = if query.trim().is_empty() { None } else { Some(query) };
+            let q = if query.trim().is_empty() {
+                None
+            } else {
+                Some(query)
+            };
             load_clipboard_history(&list_box_search, &status_search, q.as_deref());
         }
     ));
@@ -188,8 +204,10 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
     let list_box_clear = list_box.clone();
     let status_clear = status_label.clone();
     clear_btn.connect_clicked(glib::clone!(
-        #[weak] list_box_clear,
-        #[weak] status_clear,
+        #[weak]
+        list_box_clear,
+        #[weak]
+        status_clear,
         move |_| {
             clear_history(&list_box_clear, &status_clear);
         }
@@ -218,7 +236,8 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     // --- Row activation (Enter/click to paste) ---
     list_box.connect_row_activated(glib::clone!(
-        #[weak] win,
+        #[weak]
+        win,
         move |_, row| {
             if let Some(id) = get_row_entry_id(row) {
                 paste_entry(&id);
@@ -229,7 +248,8 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     // Focus search on open
     win.connect_show(glib::clone!(
-        #[weak] search_entry,
+        #[weak]
+        search_entry,
         move |_| {
             search_entry.grab_focus();
         }
@@ -240,11 +260,6 @@ pub fn create_window(app: &adw::Application) -> adw::ApplicationWindow {
 
 /// Load clipboard history from the daemon via D-Bus and populate the list.
 fn load_clipboard_history(list_box: &gtk::ListBox, status: &gtk::Label, query: Option<&str>) {
-    // Remove existing rows
-    while let Some(child) = list_box.first_child() {
-        list_box.remove(&child);
-    }
-
     // Call D-Bus synchronously (we're on the GTK main thread, keep it simple for MVP)
     let entries = match query {
         Some(q) => dbus_search(q),
@@ -254,6 +269,19 @@ fn load_clipboard_history(list_box: &gtk::ListBox, status: &gtk::Label, query: O
     match entries {
         Ok(entries) => {
             let count = entries.len();
+
+            // The periodic refresh runs while the pointer may be over a row. Avoid
+            // replacing unchanged widgets, which would clear selection and cancel
+            // button presses currently being delivered by GTK.
+            if history_matches_rows(list_box, &entries) {
+                status.set_text(&format!("{} items", count));
+                return;
+            }
+
+            while let Some(child) = list_box.first_child() {
+                list_box.remove(&child);
+            }
+
             for entry in entries {
                 let row = create_entry_row(&entry, list_box, status);
                 list_box.append(&row);
@@ -266,7 +294,10 @@ fn load_clipboard_history(list_box: &gtk::ListBox, status: &gtk::Label, query: O
 
             // Show error in list
             let label = gtk::Label::builder()
-                .label(&format!("Could not connect to daemon.\nIs hotklip-daemon running?\n\n{}", e))
+                .label(&format!(
+                    "Could not connect to daemon.\nIs hotklip-daemon running?\n\n{}",
+                    e
+                ))
                 .justify(gtk::Justification::Center)
                 .margin_top(20)
                 .margin_bottom(20)
@@ -281,13 +312,41 @@ fn load_clipboard_history(list_box: &gtk::ListBox, status: &gtk::Label, query: O
     }
 }
 
+fn history_matches_rows(list_box: &gtk::ListBox, entries: &[ClipboardEntry]) -> bool {
+    let mut child = list_box.first_child();
+
+    for entry in entries {
+        let Some(row_widget) = child else {
+            return false;
+        };
+        let Ok(row) = row_widget.downcast::<gtk::ListBoxRow>() else {
+            return false;
+        };
+
+        if row.widget_name() != entry.id || row.has_css_class("starred") != entry.is_pinned {
+            return false;
+        }
+
+        child = row.next_sibling();
+    }
+
+    child.is_none()
+}
+
 /// Create a visual row for a clipboard entry.
-fn create_entry_row(entry: &ClipboardEntry, list_box: &gtk::ListBox, status: &gtk::Label) -> gtk::ListBoxRow {
+fn create_entry_row(
+    entry: &ClipboardEntry,
+    list_box: &gtk::ListBox,
+    status: &gtk::Label,
+) -> gtk::ListBoxRow {
     let row = gtk::ListBoxRow::builder()
         .css_classes(vec!["entry-row"])
         .build();
 
     row.set_widget_name(&entry.id);
+    if entry.is_pinned {
+        row.add_css_class("starred");
+    }
 
     let hbox = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     hbox.set_margin_start(8);
@@ -295,19 +354,18 @@ fn create_entry_row(entry: &ClipboardEntry, list_box: &gtk::ListBox, status: &gt
     hbox.set_margin_top(6);
     hbox.set_margin_bottom(6);
 
-    // Content type icon
+    // Content type icon (embedded SVG, no OS theme dependency)
     let icon_name = match entry.content_type {
-        hotklip_common::types::ContentType::Text => "text-x-generic-symbolic",
-        hotklip_common::types::ContentType::Html => "text-html-symbolic",
-        hotklip_common::types::ContentType::Image => "image-x-generic-symbolic",
-        hotklip_common::types::ContentType::File => "folder-symbolic",
-        hotklip_common::types::ContentType::Audio => "audio-x-generic-symbolic",
-        hotklip_common::types::ContentType::Video => "video-x-generic-symbolic",
-        hotklip_common::types::ContentType::Other => "application-x-generic-symbolic",
+        hotklip_common::types::ContentType::Text => "text",
+        hotklip_common::types::ContentType::Html => "html",
+        hotklip_common::types::ContentType::Image => "image",
+        hotklip_common::types::ContentType::File => "file",
+        hotklip_common::types::ContentType::Audio => "audio",
+        hotklip_common::types::ContentType::Video => "video",
+        hotklip_common::types::ContentType::Other => "other",
     };
 
-    let icon = gtk::Image::from_icon_name(icon_name);
-    icon.set_pixel_size(20);
+    let icon = icons::load_icon(icon_name, ROW_ICON_SIZE);
     icon.add_css_class("dim-label");
     hbox.append(&icon);
 
@@ -353,26 +411,31 @@ fn create_entry_row(entry: &ClipboardEntry, list_box: &gtk::ListBox, status: &gt
 
     hbox.append(&content_box);
 
-    // Action buttons (pin, delete)
+    // Action buttons (star, delete)
     let actions_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
     actions_box.set_valign(gtk::Align::Center);
 
-    // Pin button — use a regular icon name, falling back to a label
+    // Star button — embedded SVG icon
     let pin_btn = gtk::Button::builder()
-        .icon_name("pin-symbolic")
-        .tooltip_text(if entry.is_pinned { "Unpin" } else { "Pin" })
+        .tooltip_text(if entry.is_pinned { "Unstar" } else { "Star" })
         .css_classes(vec!["flat", "circular"])
         .build();
-
-    if entry.is_pinned {
-        pin_btn.add_css_class("pinned-btn");
-    }
+    pin_btn.set_child(Some(&icons::load_icon(
+        if entry.is_pinned {
+            "pinned"
+        } else {
+            "unpinned"
+        },
+        TOOLBAR_ICON_SIZE,
+    )));
 
     let entry_id_pin = entry.id.clone();
     let is_pinned = entry.is_pinned;
     let list_box_pin = list_box.clone();
     let status_pin = status.clone();
+    let pin_btn_refresh = pin_btn.clone();
     pin_btn.connect_clicked(move |_| {
+        pin_btn_refresh.set_sensitive(false);
         if is_pinned {
             dbus_unpin(&entry_id_pin);
         } else {
@@ -388,10 +451,10 @@ fn create_entry_row(entry: &ClipboardEntry, list_box: &gtk::ListBox, status: &gt
 
     // Delete button
     let del_btn = gtk::Button::builder()
-        .icon_name("user-trash-symbolic")
         .tooltip_text("Delete")
         .css_classes(vec!["flat", "circular"])
         .build();
+    del_btn.set_child(Some(&icons::load_icon("trash", TOOLBAR_ICON_SIZE)));
 
     let entry_id_del = entry.id.clone();
     let list_box_del = list_box.clone();
@@ -459,13 +522,17 @@ impl<'a> DaemonProxy<'a> {
     }
 
     fn get_history(&self, limit: u32, offset: u32) -> Result<Vec<ClipboardEntry>, String> {
-        let json: String = self.0.call("GetHistory", &(limit, offset))
+        let json: String = self
+            .0
+            .call("GetHistory", &(limit, offset))
             .map_err(|e| format!("D-Bus call error: {}", e))?;
         serde_json::from_str(&json).map_err(|e| format!("JSON parse error: {}", e))
     }
 
     fn search(&self, query: &str) -> Result<Vec<ClipboardEntry>, String> {
-        let json: String = self.0.call("Search", &(query,))
+        let json: String = self
+            .0
+            .call("Search", &(query,))
             .map_err(|e| format!("D-Bus call error: {}", e))?;
         serde_json::from_str(&json).map_err(|e| format!("JSON parse error: {}", e))
     }
@@ -504,8 +571,8 @@ fn with_proxy<F, R>(f: F) -> Result<R, String>
 where
     F: FnOnce(&DaemonProxy) -> Result<R, String>,
 {
-    let conn = zbus::blocking::Connection::session()
-        .map_err(|e| format!("Session D-Bus error: {}", e))?;
+    let conn =
+        zbus::blocking::Connection::session().map_err(|e| format!("Session D-Bus error: {}", e))?;
     let proxy = DaemonProxy::new(&conn)?;
     f(&proxy)
 }
@@ -569,8 +636,8 @@ fn paste_entry(id: &str) {
 }
 
 fn paste_text_to_clipboard(text: &str, session: &str) -> bool {
-    use std::process::Command;
     use std::io::Write;
+    use std::process::Command;
 
     let command_result = if session == "wayland" {
         Command::new("wl-copy")
@@ -578,7 +645,8 @@ fn paste_text_to_clipboard(text: &str, session: &str) -> bool {
             .spawn()
     } else {
         Command::new("xclip")
-            .arg("-selection").arg("clipboard")
+            .arg("-selection")
+            .arg("clipboard")
             .stdin(std::process::Stdio::piped())
             .spawn()
     };
@@ -633,7 +701,8 @@ fn paste_image_to_clipboard(blob_path: &str, session: &str) -> bool {
             }
         };
         let mut child = match Command::new("wl-copy")
-            .arg("--type").arg("image/png")
+            .arg("--type")
+            .arg("image/png")
             .stdin(std::process::Stdio::piped())
             .spawn()
         {
@@ -663,9 +732,12 @@ fn paste_image_to_clipboard(blob_path: &str, session: &str) -> bool {
         }
     } else {
         let status = match Command::new("xclip")
-            .arg("-selection").arg("clipboard")
-            .arg("-t").arg("image/png")
-            .arg("-i").arg(blob_path)
+            .arg("-selection")
+            .arg("clipboard")
+            .arg("-t")
+            .arg("image/png")
+            .arg("-i")
+            .arg(blob_path)
             .status()
         {
             Ok(status) => status,
