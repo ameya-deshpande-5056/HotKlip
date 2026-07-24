@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=HotKlip Daemon
+Comment=Clipboard History Daemon
+Exec=/opt/hotklip/hotklip-daemon
+Icon=hotklip
+Terminal=false
+Type=Application
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Phase=Applications
+X-Cinnamon-Autostart-enabled=true

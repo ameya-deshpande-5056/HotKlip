@@ -1,0 +1,30 @@
+# Rust
+target/
+*.rs.bk
+*.pdb
+
+# Build artifacts
+*.deb
+*.AppImage
+*.tar.gz
+*.zip
+
+# IDE
+.vscode/
+.idea/
+.agents/
+*.swp
+*.swo
+
+# Runtime data
+*.db
+*.sqlite
+cache/
+logs/
+
+# Local config
+config.toml
+
+# OS
+.DS_Store
+Thumbs.db

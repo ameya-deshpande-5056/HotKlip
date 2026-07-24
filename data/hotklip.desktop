@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=HotKlip
+Comment=Clipboard History Manager
+GenericName=Clipboard Manager
+Exec=/opt/hotklip/hotklip --show
+Icon=hotklip
+Terminal=false
+Type=Application
+Categories=Utility;GTK;
+Keywords=clipboard;history;copy;paste;
+StartupNotify=false

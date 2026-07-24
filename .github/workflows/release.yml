@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libsqlite3-dev \
+            libx11-dev \
+            libxcb1-dev \
+            libxcb-keysyms1-dev \
+            libxcb-xfixes0-dev \
+            libdbus-1-dev \
+            pkg-config \
+            build-essential \
+            xclip \
+            xdotool \
+            wl-clipboard \
+            dpkg-dev
+
+      - name: Extract version from tag
+        id: version
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VERSION=${TAG#v}
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build release binaries
+        run: cargo build --release
+
+      - name: Build Debian package
+        run: bash packaging/build-deb.sh
+
+      - name: Rename Debian package with version
+        run: |
+          mv target/hotklip_0.1.0_amd64.deb target/hotklip_${{ steps.version.outputs.version }}_amd64.deb
+
+      - name: Generate release notes from CHANGELOG
+        id: changelog
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VERSION=${TAG#v}
+          # Extract the section for this version from CHANGELOG.md
+          # This sed command extracts the section between the version header and the next header
+          NOTES=$(sed -n "/^## \[${VERSION}\]/,/^## \[/p" CHANGELOG.md | sed '$d' | sed '1d')
+          if [ -z "$NOTES" ]; then
+            NOTES="HotKlip $TAG release"
+          fi
+          echo "notes<<EOF" >> $GITHUB_OUTPUT
+          echo "$NOTES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: HotKlip ${{ steps.version.outputs.tag }}
+          body: |
+            ${{ steps.changelog.outputs.notes }}
+            
+            ## Installation
+            
+            ```bash
+            # Download the .deb package from the assets below
+            sudo dpkg -i hotklip_${{ steps.version.outputs.version }}_amd64.deb
+            ```
+            
+            ## Manual Shortcut Setup
+            
+            After installation, configure Super+V manually:
+            1. Open your DE's keyboard settings
+            2. Add custom shortcut:
+               - **Name:** HotKlip Clipboard
+               - **Command:** `/opt/hotklip/hotklip --show`
+               - **Shortcut:** Super+V
+          files: target/hotklip_${{ steps.version.outputs.version }}_amd64.deb
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

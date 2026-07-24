@@ -1,0 +1,16 @@
+#!/bin/sh
+# Debian package pre-removal script for HotKlip
+set -e
+
+case "$1" in
+    remove|deconfigure|upgrade)
+        # Terminate running HotKlip user processes safely
+        pkill -x hotklip-daemon 2>/dev/null || true
+        pkill -x hotklip 2>/dev/null || true
+        pkill -x hotklip-ui 2>/dev/null || true
+        ;;
+    *)
+        ;;
+esac
+
+exit 0

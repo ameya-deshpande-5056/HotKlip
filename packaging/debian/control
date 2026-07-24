@@ -1,0 +1,12 @@
+Package: hotklip
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Ameya <ameya@localhost>
+Depends: libgtk-4-1 (>= 4.0), libadwaita-1-0 (>= 1.4), libsqlite3-0 (>= 3.0), xclip | wl-clipboard, xdotool
+Description: Win+V style native clipboard history manager for Linux
+ HotKlip is a lightweight background clipboard daemon with a modern
+ GTK4/Adwaita popup UI for Debian-based distributions (Ubuntu, Linux Mint, Debian).
+ Captures text and common image formats. Supports search, pinning, auto-cleanup
+ on login, and manually configured desktop shortcuts.

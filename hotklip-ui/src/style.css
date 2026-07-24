@@ -1,0 +1,86 @@
+/* HotKlip — Native clipboard history popup styling */
+
+/* Main container */
+.main-container {
+    background-color: alpha(@window_bg_color, 0.97);
+    border-radius: 12px;
+}
+
+/* Search entry */
+.search-entry {
+    border-radius: 8px;
+    min-height: 36px;
+    font-size: 14px;
+}
+
+/* Entry rows */
+.entry-row {
+    border-radius: 8px;
+    margin: 2px 4px;
+    padding: 4px;
+    transition: background-color 150ms ease;
+}
+
+.entry-row:hover {
+    background-color: alpha(@accent_bg_color, 0.12);
+}
+
+.entry-row:selected {
+    background-color: alpha(@accent_bg_color, 0.2);
+}
+
+/* Entry text */
+.entry-text {
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+/* Image preview */
+.preview-image {
+    border-radius: 6px;
+    margin-bottom: 4px;
+    max-height: 100px;
+}
+
+/* Pinned indicator */
+.pinned-btn {
+    color: @warning_color;
+}
+
+/* Status bar */
+.caption {
+    font-size: 11px;
+}
+
+/* Dim label */
+.dim-label {
+    opacity: 0.55;
+}
+
+/* Window shadow — gives the popup a floating look */
+window {
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28),
+                0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Flat header for popup appearance */
+headerbar.flat {
+    background: transparent;
+    box-shadow: none;
+    border-bottom: 1px solid alpha(@borders, 0.3);
+    min-height: 40px;
+}
+
+/* Boxed list styling */
+.boxed-list {
+    border-radius: 8px;
+    background: transparent;
+}
+
+/* Scrollbar thin style */
+scrollbar slider {
+    min-width: 4px;
+    min-height: 20px;
+    border-radius: 2px;
+}

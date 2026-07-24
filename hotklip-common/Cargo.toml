@@ -1,0 +1,16 @@
+[package]
+name = "hotklip-common"
+version.workspace = true
+edition.workspace = true
+description = "Shared types and utilities for HotKlip"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+dirs = { workspace = true }
+anyhow = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Debian package post-removal script for HotKlip
+set -e
+
+case "$1" in
+    remove|purge|disappear)
+        if [ -x /usr/bin/gtk-update-icon-cache ]; then
+            gtk-update-icon-cache -q -f -t /usr/share/icons/hicolor 2>/dev/null || true
+        fi
+        ;;
+    *)
+        ;;
+esac
+
+# Maintainer scripts run as root and MUST NOT attempt to delete user home data (~/.local/share/hotklip).
+# User data is safely preserved unless explicitly purged by the user running: hotklip --purge-data
+
+exit 0

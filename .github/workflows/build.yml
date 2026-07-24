@@ -1,0 +1,67 @@
+name: CI Build
+
+on:
+  pull_request:
+    branches: [ main, master ]
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libsqlite3-dev \
+            libx11-dev \
+            libxcb1-dev \
+            libxcb-keysyms1-dev \
+            libxcb-xfixes0-dev \
+            libdbus-1-dev \
+            pkg-config \
+            build-essential \
+            xclip \
+            xdotool \
+            wl-clipboard \
+            dpkg-dev
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build release binaries
+        run: cargo build --release
+
+      - name: Build Debian package
+        run: bash packaging/build-deb.sh
+
+      - name: Verify Debian package
+        run: |
+          dpkg-deb --info target/hotklip_0.1.0_amd64.deb
+          dpkg-deb --contents target/hotklip_0.1.0_amd64.deb
+
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotklip-deb
+          path: target/hotklip_0.1.0_amd64.deb
+          retention-days: 14

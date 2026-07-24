@@ -1,0 +1,24 @@
+[package]
+name = "hotklip-ui"
+version.workspace = true
+edition.workspace = true
+description = "GTK4/Adwaita popup UI for HotKlip clipboard manager"
+
+[[bin]]
+name = "hotklip"
+path = "src/main.rs"
+
+[dependencies]
+hotklip-common = { path = "../hotklip-common" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+anyhow = { workspace = true }
+dirs = { workspace = true }
+gtk4 = { workspace = true }
+libadwaita = { workspace = true }
+zbus = { workspace = true }
+tokio = { version = "1", features = ["rt", "sync", "macros"] }
