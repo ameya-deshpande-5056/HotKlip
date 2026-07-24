@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="data/icons/hotklip.svg" alt="HotKlip" width="96"/>
+
 # HotKlip 🔥📋
 
 **A native Linux clipboard history manager — Win+V for Linux.**
